@@ -1,0 +1,61 @@
+// Polyfill for Node 24+ where SlowBuffer is removed from the built-in buffer module
+const builtinBuffer = require('buffer');
+if (!builtinBuffer.SlowBuffer) {
+  builtinBuffer.SlowBuffer = builtinBuffer.Buffer;
+}
+
+if (typeof global.SlowBuffer === 'undefined') {
+  global.SlowBuffer = Buffer;
+} else if (!global.SlowBuffer.prototype) {
+  global.SlowBuffer.prototype = Buffer.prototype;
+}
+
+const express = require("express");
+const bodyParser = require("body-parser");
+const cors = require("cors");
+const db = require("./db");
+const app = express();
+const path = require("path");
+require('dotenv').config();
+
+const allowedOrigins = ['http://localhost:3000', 'https://campuseats.netlify.app'];
+
+app.use(cors({
+  origin: (origin, callback) => {
+    // Allow requests with no origin (like Postman)
+    if (!origin || allowedOrigins.includes(origin)) {
+      callback(null, true);
+    } else {
+      callback(new Error('Not allowed by CORS'));
+    }
+  },
+}));
+app.use(bodyParser.json());
+
+// Import route files
+const usersRoute = require("./customer");
+const vendorsRoute = require("./vendor");
+const menuRoute = require("./menu");
+const ordersRoute = require("./order");
+const orderItemsRoute = require("./order_items");
+const categoriesRoute = require("./categories");
+const deliverRoute = require("./deliver"); 
+const getmap = require("./getlocationmap"); 
+
+// Use routes
+app.use("/images", express.static(path.join(__dirname, "./images")));
+app.use("/profile", express.static(path.join(__dirname, "./profile")));
+app.use("/users", usersRoute);
+app.use("/vendors", vendorsRoute);
+app.use("/menu", menuRoute);
+app.use("/orders", ordersRoute);
+app.use("/order_items", orderItemsRoute);
+app.use("/categories", categoriesRoute);
+app.use("/delivery", deliverRoute); 
+app.use("/map", getmap);
+
+// Start the server
+const PORT = process.env.PORT || 4000;
+app.listen(PORT, () => {
+  console.log(`Server running on http://localhost:${PORT}`);
+});
